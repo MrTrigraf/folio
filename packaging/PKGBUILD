@@ -1,0 +1,56 @@
+# Maintainer: Velora project
+
+pkgname=folio-velora
+pkgver=0.8.7.velora.2
+pkgrel=1
+pkgdesc="Files: Omarchy's file manager with the Velora Russian interface"
+arch=('x86_64')
+url='https://github.com/MrTrigraf/folio'
+license=('MIT')
+options=('!debug')
+install="$pkgname.install"
+depends=(
+  'glib2'
+  'hicolor-icon-theme'
+  'libarchive'
+  'qt6-base'
+  'qt6-declarative'
+  'qt6-imageformats'
+  'qt6-multimedia'
+  'qt6-svg'
+  'qt6-wayland'
+  'xdg-utils'
+  'zlib'
+)
+optdepends=(
+  'qt6-webengine: PDF previews (Qt PDF)'
+  'ffmpegthumbnailer: video thumbnails'
+  'papers: PDF thumbnails'
+  'poppler: PDF thumbnails without Papers'
+  'glycin: HEIC, JPEG XL and other image thumbnails'
+  'gvfs: browsing tailnet machines over SFTP'
+  'tailscale: listing tailnet machines and Taildrop'
+  'jq: the Tailscale plugin, which reads tailscale status with it'
+  'dropbox-cli: Dropbox sync status and share links'
+  'localsend: sharing with nearby devices'
+  'xdg-terminal-exec: Open Terminal Here'
+)
+makedepends=('cmake' 'gcc' 'make')
+checkdepends=('jq' 'poppler')
+provides=('folio')
+conflicts=('folio')
+_tag='v0.8.7-velora.2'
+source=("folio::git+https://github.com/MrTrigraf/folio.git#tag=$_tag")
+sha256sums=('SKIP')
+
+build() {
+  cd "$srcdir/folio"
+  ./bin/build
+}
+
+package() {
+  cd "$srcdir/folio"
+  # Правила установки Folio: бинарник, desktop-файлы, portal, иконка,
+  # лицензия, документация и плагины с сохранением прав на запуск.
+  DESTDIR="$pkgdir" cmake --install build
+}

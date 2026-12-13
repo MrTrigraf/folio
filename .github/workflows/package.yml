@@ -1,0 +1,78 @@
+name: Package
+
+on:
+  push:
+    tags: ['v*-velora.*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Build the package
+    runs-on: ubuntu-latest
+    # Пакет собирается против Qt из Arch, поэтому и сборка здесь.
+    container: archlinux:latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install base tools
+        run: pacman -Syu --noconfirm --needed git base-devel github-cli dbus
+
+      - uses: actions/checkout@v4
+
+      - name: Install the package's dependencies
+        run: |
+          source packaging/PKGBUILD
+          deps=("${depends[@]}" "${makedepends[@]}" "${checkdepends[@]}")
+          pacman -S --noconfirm --needed "${deps[@]%%[<>=]*}"
+
+      - name: Set up a user and a locale like a desktop's
+        run: |
+          useradd -m tester
+          groupadd other
+          usermod -aG other tester
+          chown -R tester .
+          sed -i 's/^#en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
+          locale-gen
+
+      - name: Build
+        run: su tester -c bin/build
+
+      - name: Test
+        run: su tester -c 'LANG=en_US.UTF-8 dbus-run-session -- bin/test'
+
+      - name: Build the package
+        run: |
+          cd packaging
+          su tester -c 'makepkg --noconfirm'
+          pkg="$(ls folio-velora-*.pkg.tar.zst)"
+          sha256sum "$pkg" > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Keep the package as a workflow artifact
+        run: |
+          mkdir -p artifacts
+          cp packaging/folio-velora-*.pkg.tar.zst packaging/SHA256SUMS artifacts/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: folio-velora-package
+          path: artifacts/
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          pkg="artifacts/$(ls artifacts | grep pkg.tar.zst)"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$pkg" artifacts/SHA256SUMS --clobber
+          else
+            gh release create "$tag" "$pkg" artifacts/SHA256SUMS \
+              --title "$tag" \
+              --notes "Folio Velora $tag. Пакет собран в Arch-контейнере из этого тега. Установка: sudo pacman -U $tag."
+          fi
