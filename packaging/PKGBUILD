@@ -1,7 +1,7 @@
 # Maintainer: Velora project
 
 pkgname=folio-velora
-pkgver=0.8.7.velora.3
+pkgver=0.8.7.velora.4
 pkgrel=1
 pkgdesc="Files: Omarchy's file manager with the Velora Russian interface"
 arch=('x86_64')
@@ -39,7 +39,7 @@ makedepends=('cmake' 'gcc' 'make')
 checkdepends=('jq' 'poppler')
 provides=('folio')
 conflicts=('folio')
-_tag='v0.8.7-velora.3'
+_tag='v0.8.7-velora.4'
 source=("folio::git+https://github.com/MrTrigraf/folio.git#tag=$_tag")
 sha256sums=('SKIP')
 
